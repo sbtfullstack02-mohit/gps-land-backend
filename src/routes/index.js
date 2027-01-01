@@ -8,6 +8,7 @@
 
 const express = require("express");
 const authRoutes = require("./auth.routes");
+const measurementRoutes = require("./measurement.routes");
 const { sendSuccess } = require("../utils/apiResponse");
 
 const router = express.Router();
@@ -26,5 +27,8 @@ router.get("/health", (_req, res) => {
 
 // Mount authentication routes at /api/auth
 router.use("/auth", authRoutes);
+
+// Mount GPS land measurement routes at /api/measurements
+router.use("/measurements", measurementRoutes);
 
 module.exports = router;

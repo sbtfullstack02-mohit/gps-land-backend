@@ -21,6 +21,7 @@
 
 const defaultUserRepository = require("../repositories/user.repository");
 const { generateNumericToken } = require("../utils/tokenGenerator");
+const { signAccessToken } = require("../utils/jwt");
 const AppError = require("../utils/appError");
 
 const OTP_LENGTH = 6;
@@ -92,6 +93,7 @@ function assertCooldownElapsed(lastSentAt, resendCooldownMs) {
 function createAuthService({
   userRepository = defaultUserRepository,
   tokenGenerator = generateNumericToken,
+  accessTokenSigner = signAccessToken,
   otpLogger = logOtpToTerminal,
   policy = DEFAULT_OTP_POLICY,
 } = {}) {
@@ -288,7 +290,10 @@ function createAuthService({
       );
     }
 
-    return formatUserResponse(verifiedUser);
+    const user = formatUserResponse(verifiedUser);
+    const token = accessTokenSigner(user);
+
+    return { user, token };
   }
 
   /**
@@ -357,8 +362,10 @@ function createAuthService({
     });
 
     const loggedInUser = await userRepository.clearLoginOtp(normalizedEmail);
+    const user = formatUserResponse(loggedInUser || userRecord);
+    const token = accessTokenSigner(user);
 
-    return formatUserResponse(loggedInUser || userRecord);
+    return { user, token };
   }
 
   return {

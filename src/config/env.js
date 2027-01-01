@@ -42,6 +42,18 @@ const envConfig = Object.freeze({
    * Defaults to a local MongoDB instance so developers can start quickly.
    */
   mongoUri: process.env.MONGO_URI || "mongodb://127.0.0.1:27017/gps_land_db",
+
+  /**
+   * Secret key used to sign and verify JWT access tokens.
+   * IMPORTANT: Always override `JWT_SECRET` in `.env` for production.
+   */
+  jwtSecret:
+    process.env.JWT_SECRET || "dev_only_gps_land_jwt_secret_change_in_prod",
+
+  /**
+   * Access token expiration window (e.g., "1h", "7d").
+   */
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || "7d",
 });
 
 module.exports = envConfig;

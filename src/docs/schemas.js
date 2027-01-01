@@ -211,6 +211,11 @@ const schemas = {
           user: {
             $ref: "#/components/schemas/RegisteredUser",
           },
+          token: {
+            type: "string",
+            example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+            description: "Signed JWT access token for protected routes.",
+          },
         },
       },
     },
@@ -271,6 +276,197 @@ const schemas = {
         properties: {
           user: {
             $ref: "#/components/schemas/RegisteredUser",
+          },
+          token: {
+            type: "string",
+            example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+            description: "Signed JWT access token for protected routes.",
+          },
+        },
+      },
+    },
+  },
+
+  /**
+   * Single GPS corner coordinate submitted by the map UI.
+   */
+  GeoPoint: {
+    type: "object",
+    required: ["lat", "lng"],
+    properties: {
+      lat: { type: "number", example: 12.8886, description: "Latitude (-90 to 90)." },
+      lng: { type: "number", example: 100.8727, description: "Longitude (-180 to 180)." },
+    },
+  },
+
+  /**
+   * Optional notes metadata attached to a land measurement.
+   * All nested fields are optional and default to empty strings.
+   */
+  MeasurementNotes: {
+    type: "object",
+    properties: {
+      ownerName: {
+        type: "string",
+        maxLength: 100,
+        example: "Ramesh Patel",
+        description: "Optional owner name.",
+      },
+      surveyNumber: {
+        type: "string",
+        maxLength: 100,
+        example: "SR-104/A",
+        description: "Optional survey / plot number.",
+      },
+      text: {
+        type: "string",
+        maxLength: 500,
+        example: "Corner plot near main road",
+        description: "Optional free-text notes.",
+      },
+    },
+  },
+
+  /**
+   * Request body for POST /api/measurements.
+   * Accepts frontend-calculated geometry & measurement values directly.
+   * Owner userId is read from the Bearer JWT token automatically.
+   */
+  CreateMeasurementRequest: {
+    type: "object",
+    required: ["name", "coordinates", "center", "perimeterMeters", "areaSqMeters"],
+    properties: {
+      name: {
+        type: "string",
+        minLength: 2,
+        maxLength: 100,
+        example: "Area 1",
+      },
+      notes: {
+        $ref: "#/components/schemas/MeasurementNotes",
+      },
+      coordinates: {
+        type: "array",
+        minItems: 3,
+        description: "Polygon ring of [lng, lat] pairs (auto-closed if last != first).",
+        example: [
+          [100.8727, 12.8886],
+          [100.8733, 12.8886],
+          [100.8733, 12.8894],
+          [100.8727, 12.8894],
+          [100.8727, 12.8886],
+        ],
+      },
+      center: {
+        $ref: "#/components/schemas/GeoPoint",
+      },
+      perimeterMeters: {
+        type: "number",
+        example: 307.98,
+        description: "Total perimeter in meters calculated by the frontend library.",
+      },
+      areaSqMeters: {
+        type: "number",
+        example: 5785.35,
+        description: "Total area in square meters calculated by the frontend library.",
+      },
+    },
+  },
+
+  /**
+   * Shared measurement fields returned in saved/view responses.
+   */
+  MeasurementResultData: {
+    type: "object",
+    properties: {
+      notes: {
+        $ref: "#/components/schemas/MeasurementNotes",
+      },
+      segments: {
+        type: "integer",
+        example: 4,
+        description: "Total number of polygon sides/segments (e.g., 4 for a square).",
+      },
+      totalDistance: {
+        type: "object",
+        properties: {
+          meters: { type: "number", example: 307.98 },
+          ft: { type: "number", example: 1010.43 },
+          km: { type: "number", example: 0.308 },
+          mi: { type: "number", example: 0.1914 },
+        },
+      },
+      area: {
+        type: "object",
+        properties: {
+          sqMeters: { type: "number", example: 5785.35 },
+          sqFeet: { type: "number", example: 62272.99 },
+          acres: { type: "number", example: 1.4296 },
+          hectares: { type: "number", example: 0.5785 },
+        },
+      },
+      center: {
+        $ref: "#/components/schemas/GeoPoint",
+      },
+      geometry: {
+        type: "object",
+        properties: {
+          type: { type: "string", example: "Polygon" },
+          coordinates: {
+            type: "array",
+            example: [
+              [
+                [100.8727, 12.8886],
+                [100.8733, 12.8886],
+                [100.8733, 12.8894],
+                [100.8727, 12.8894],
+                [100.8727, 12.8886],
+              ],
+            ],
+          },
+        },
+      },
+    },
+  },
+
+  MeasurementItemResponse: {
+    type: "object",
+    properties: {
+      success: { type: "boolean", example: true },
+      message: { type: "string", example: "Measurement saved successfully." },
+      data: {
+        type: "object",
+        properties: {
+          measurement: {
+            allOf: [
+              {
+                type: "object",
+                properties: {
+                  id: { type: "string", example: "6774e1a0f1a2b3c4d5e6f801" },
+                  userId: { type: "string", example: "6774d2c9f1a2b3c4d5e6f789" },
+                  name: { type: "string", example: "Area 1" },
+                },
+              },
+              { $ref: "#/components/schemas/MeasurementResultData" },
+            ],
+          },
+        },
+      },
+    },
+  },
+
+  MeasurementListResponse: {
+    type: "object",
+    properties: {
+      success: { type: "boolean", example: true },
+      message: { type: "string", example: "Measurements fetched successfully." },
+      data: {
+        type: "object",
+        properties: {
+          count: { type: "integer", example: 1 },
+          measurements: {
+            type: "array",
+            items: { $ref: "#/components/schemas/MeasurementResultData" },
           },
         },
       },

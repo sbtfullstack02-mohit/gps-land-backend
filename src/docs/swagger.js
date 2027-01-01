@@ -12,6 +12,7 @@ const envConfig = require("../config/env");
 const schemas = require("./schemas");
 const healthPaths = require("./paths/health.paths");
 const authPaths = require("./paths/auth.paths");
+const measurementPaths = require("./paths/measurement.paths");
 
 /**
  * Complete OpenAPI 3.0.3 specification document consumed by Swagger UI
@@ -40,12 +41,26 @@ const swaggerSpec = {
       name: "Authentication",
       description: "User registration and authentication endpoints",
     },
+    {
+      name: "Measurements",
+      description: "GPS land distance, perimeter, area, and centroid endpoints",
+    },
   ],
   paths: {
     ...healthPaths,
     ...authPaths,
+    ...measurementPaths,
   },
   components: {
+    securitySchemes: {
+      bearerAuth: {
+        type: "http",
+        scheme: "bearer",
+        bearerFormat: "JWT",
+        description:
+          "Enter the JWT token returned by POST /api/auth/verify-otp or POST /api/auth/verify-login-otp.",
+      },
+    },
     schemas,
   },
 };
