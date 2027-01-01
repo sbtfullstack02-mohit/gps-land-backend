@@ -141,22 +141,55 @@ function createUserRepository({ model = defaultUserModel } = {}) {
   }
 
   /**
-   * Atomically increments `failedAttempts` for an unverified user.
+   * Stores a fresh login OTP on an already-verified user document in `users`.
+   * Intentionally does NOT set `sessionExpiresAt` so the partial TTL index
+   * never affects verified accounts.
+   *
+   * @param {object} data
+   * @param {string} data.email
+   * @param {string} data.otp
+   * @param {Date} data.otpExpiresAt
+   * @param {Date} data.lastSentAt
+   * @returns {Promise<object|null>} Updated verified user document.
+   */
+  async function updateLoginOtp({ email, otp, otpExpiresAt, lastSentAt }) {
+    return model
+      .findOneAndUpdate(
+        { email, isVerified: true },
+        {
+          $set: {
+            otp,
+            otpExpiresAt,
+            lastSentAt,
+            failedAttempts: 0,
+          },
+        },
+        { returnDocument: "after" }
+      )
+      .lean()
+      .exec();
+  }
+
+  /**
+   * Atomically increments `failedAttempts` for either a registration OTP
+   * (`isVerified: false`) or a login OTP (`isVerified: true`).
    * When `maxAttempts` is reached, invalidates the current OTP (`otp = null`)
    * so brute-forcing is stopped and the user must request a fresh OTP.
    *
    * @param {string} email
    * @param {number} maxAttempts
+   * @param {boolean} [isVerified=false] - Whether this is a login OTP check.
    * @returns {Promise<{ failedAttempts: number, remainingAttempts: number, locked: boolean } | null>}
    */
-  async function recordFailedOtpAttempt(email, maxAttempts) {
+  async function recordFailedOtpAttempt(email, maxAttempts, isVerified = false) {
+    const filter = { email, isVerified };
+    if (!isVerified) {
+      filter.sessionExpiresAt = { $gt: new Date() };
+    }
+
     const updated = await model
       .findOneAndUpdate(
-        {
-          email,
-          isVerified: false,
-          sessionExpiresAt: { $gt: new Date() },
-        },
+        filter,
         { $inc: { failedAttempts: 1 } },
         { returnDocument: "after" }
       )
@@ -171,7 +204,7 @@ function createUserRepository({ model = defaultUserModel } = {}) {
     if (locked) {
       await model
         .updateOne(
-          { email, isVerified: false },
+          { email, isVerified },
           { $set: { otp: null, otpExpiresAt: new Date(0) } }
         )
         .exec();
@@ -182,6 +215,30 @@ function createUserRepository({ model = defaultUserModel } = {}) {
       remainingAttempts: Math.max(0, maxAttempts - updated.failedAttempts),
       locked,
     };
+  }
+
+  /**
+   * Removes temporary login OTP fields after a verified user logs in.
+   *
+   * @param {string} email
+   * @returns {Promise<object|null>} Clean verified user document.
+   */
+  async function clearLoginOtp(email) {
+    return model
+      .findOneAndUpdate(
+        { email, isVerified: true },
+        {
+          $unset: {
+            otp: "",
+            otpExpiresAt: "",
+            lastSentAt: "",
+            failedAttempts: "",
+          },
+        },
+        { returnDocument: "after" }
+      )
+      .lean()
+      .exec();
   }
 
   /**
@@ -216,8 +273,10 @@ function createUserRepository({ model = defaultUserModel } = {}) {
     findByEmail,
     upsertUnverifiedUser,
     updateOtpForUnverifiedUser,
+    updateLoginOtp,
     recordFailedOtpAttempt,
     markUserAsVerified,
+    clearLoginOtp,
   };
 }
 

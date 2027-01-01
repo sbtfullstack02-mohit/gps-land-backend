@@ -217,6 +217,67 @@ const schemas = {
   },
 
   /**
+   * Standard success response returned by POST /api/auth/login.
+   */
+  LoginOtpResponse: {
+    type: "object",
+    properties: {
+      success: {
+        type: "boolean",
+        example: true,
+      },
+      message: {
+        type: "string",
+        example:
+          "Login OTP generated and displayed in the server terminal. Please verify OTP to log in.",
+      },
+      data: {
+        type: "object",
+        properties: {
+          email: {
+            type: "string",
+            format: "email",
+            example: "john.doe@example.com",
+          },
+          expiresInMinutes: {
+            type: "integer",
+            example: 5,
+          },
+          resendCooldownSeconds: {
+            type: "integer",
+            example: 30,
+          },
+        },
+      },
+    },
+  },
+
+  /**
+   * Standard success response returned by POST /api/auth/verify-login-otp.
+   */
+  LoginSuccessResponse: {
+    type: "object",
+    properties: {
+      success: {
+        type: "boolean",
+        example: true,
+      },
+      message: {
+        type: "string",
+        example: "Login successful.",
+      },
+      data: {
+        type: "object",
+        properties: {
+          user: {
+            $ref: "#/components/schemas/RegisteredUser",
+          },
+        },
+      },
+    },
+  },
+
+  /**
    * Standard success response returned by GET /api/health.
    */
   HealthSuccessResponse: {

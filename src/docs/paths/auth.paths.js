@@ -209,6 +209,143 @@ const authPaths = {
       },
     },
   },
+
+  "/api/auth/login": {
+    post: {
+      tags: ["Authentication"],
+      summary: "Login Step 1: Request login OTP",
+      description:
+        "Checks that a **verified** account exists for the provided email, enforces a **30-second cooldown**, generates a fresh 6-digit login OTP, stores it temporarily on the user document in `users`, and prints it in the server terminal.",
+      requestBody: {
+        required: true,
+        content: {
+          "application/json": {
+            schema: {
+              $ref: "#/components/schemas/ResendOtpRequest",
+            },
+          },
+        },
+      },
+      responses: {
+        200: {
+          description: "Login OTP generated and displayed in the server terminal.",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/LoginOtpResponse",
+              },
+            },
+          },
+        },
+        400: {
+          description: "Validation failed (missing or invalid email).",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/ErrorResponse",
+              },
+            },
+          },
+        },
+        404: {
+          description: "No verified account found with this email address.",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/ErrorResponse",
+              },
+              example: {
+                success: false,
+                message:
+                  "No verified account found with this email address. Please register first.",
+              },
+            },
+          },
+        },
+        429: {
+          description: "Cooldown active — wait before requesting another login OTP.",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/ErrorResponse",
+              },
+            },
+          },
+        },
+        500: {
+          description: "Unexpected internal server error.",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/ErrorResponse",
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+
+  "/api/auth/verify-login-otp": {
+    post: {
+      tags: ["Authentication"],
+      summary: "Login Step 2: Verify login OTP",
+      description:
+        "Verifies the 6-digit login OTP shown in the server terminal (checks expiry and max 5 wrong attempts). On match, clears the temporary OTP fields from `users` and completes login.",
+      requestBody: {
+        required: true,
+        content: {
+          "application/json": {
+            schema: {
+              $ref: "#/components/schemas/VerifyOtpRequest",
+            },
+          },
+        },
+      },
+      responses: {
+        200: {
+          description: "Login successful.",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/LoginSuccessResponse",
+              },
+            },
+          },
+        },
+        400: {
+          description: "Invalid/expired/locked OTP or validation error.",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/ErrorResponse",
+              },
+            },
+          },
+        },
+        404: {
+          description: "No verified account found with this email address.",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/ErrorResponse",
+              },
+            },
+          },
+        },
+        500: {
+          description: "Unexpected internal server error.",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/ErrorResponse",
+              },
+            },
+          },
+        },
+      },
+    },
+  },
 };
 
 module.exports = authPaths;
