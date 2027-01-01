@@ -10,6 +10,7 @@ const express = require("express");
 const authRoutes = require("../modules/auth/auth.routes");
 const areaMeasurementRoutes = require("../modules/area-measurement/areaMeasurement.routes");
 const distanceMeasurementRoutes = require("../modules/distance-measurement/distanceMeasurement.routes");
+const gpsPhotoStampRoutes = require("../modules/gps-photo-stamp/gpsPhotoStamp.routes");
 const { sendSuccess } = require("../utils/apiResponse");
 
 const router = express.Router();
@@ -34,5 +35,8 @@ router.use("/measurements", areaMeasurementRoutes);
 
 // Mount GPS distance (LineString) measurement routes at /api/distance-measurements
 router.use("/distance-measurements", distanceMeasurementRoutes);
+
+// Mount GPS photo stamp routes at /api/gps-photo-stamps
+router.use("/gps-photo-stamps", gpsPhotoStampRoutes);
 
 module.exports = router;

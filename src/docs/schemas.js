@@ -613,6 +613,77 @@ const schemas = {
     },
   },
 
+  GpsPhotoStampData: {
+    type: "object",
+    properties: {
+      id: { type: "string", example: "6b37750007aa41b7d3f9c301" },
+      userId: { type: "string", example: "6b376b270fa1b71a1095c8b6" },
+      stampStyle: {
+        type: "string",
+        enum: [
+          "classic_bar",
+          "compact_card",
+          "survey_report",
+          "minimal_line",
+          "map_details",
+          "top_banner",
+        ],
+        example: "classic_bar",
+      },
+      image: {
+        type: "object",
+        properties: {
+          dataUrl: {
+            type: "string",
+            example: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ...",
+          },
+          mimeType: { type: "string", example: "image/jpeg" },
+          originalSizeBytes: { type: "integer", example: 24500 },
+          compressedSizeBytes: { type: "integer", example: 11200 },
+          compressionSavingsPercent: { type: "number", example: 54.29 },
+          isDummy: { type: "boolean", example: true },
+        },
+      },
+      capturedAt: {
+        type: "string",
+        format: "date-time",
+        example: "2027-01-01T11:04:00.000Z",
+      },
+    },
+  },
+
+  GpsPhotoStampItemResponse: {
+    type: "object",
+    properties: {
+      success: { type: "boolean", example: true },
+      message: { type: "string", example: "GPS photo stamp saved successfully." },
+      data: {
+        type: "object",
+        properties: {
+          photoStamp: { $ref: "#/components/schemas/GpsPhotoStampData" },
+        },
+      },
+    },
+  },
+
+  GpsPhotoStampListResponse: {
+    type: "object",
+    properties: {
+      success: { type: "boolean", example: true },
+      message: { type: "string", example: "GPS photo stamps fetched successfully." },
+      data: {
+        type: "object",
+        properties: {
+          count: { type: "integer", example: 1 },
+          photoStamps: {
+            type: "array",
+            items: { $ref: "#/components/schemas/GpsPhotoStampData" },
+          },
+        },
+      },
+    },
+  },
+
   /**
    * Standard success response returned by GET /api/health.
    */

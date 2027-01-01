@@ -14,6 +14,7 @@ const healthPaths = require("./paths/health.paths");
 const authPaths = require("./paths/auth.paths");
 const measurementPaths = require("./paths/measurement.paths");
 const distanceMeasurementPaths = require("./paths/distanceMeasurement.paths");
+const gpsPhotoStampPaths = require("./paths/gpsPhotoStamp.paths");
 
 /**
  * Complete OpenAPI 3.0.3 specification document consumed by Swagger UI
@@ -51,12 +52,18 @@ const swaggerSpec = {
       name: "Distance Measurements",
       description: "Open path distance measurements (LineString, meters/ft/km/mi)",
     },
+    {
+      name: "GPS Photo Stamp",
+      description:
+        "Compressed GPS photo stamps with 6 stamp styles (default: classic_bar)",
+    },
   ],
   paths: {
     ...healthPaths,
     ...authPaths,
     ...measurementPaths,
     ...distanceMeasurementPaths,
+    ...gpsPhotoStampPaths,
   },
   components: {
     securitySchemes: {

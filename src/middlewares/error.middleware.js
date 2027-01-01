@@ -36,6 +36,11 @@ function notFoundHandler(req, _res, next) {
  * 5. Any unexpected internal server errors (500).
  */
 function globalErrorHandler(err, _req, res, _next) {
+  // Handle Multer upload errors (e.g., file exceeds 10 MB limit)
+  if (err.code === "LIMIT_FILE_SIZE") {
+    return sendError(res, 400, "Uploaded image exceeds the 10 MB limit.");
+  }
+
   // Handle malformed JSON request bodies sent with Content-Type: application/json
   if (err instanceof SyntaxError && err.status === 400 && "body" in err) {
     return sendError(res, 400, "Invalid JSON payload in request body.");
