@@ -1,27 +1,19 @@
 /**
- * Measurement Request Validators
+ * Measurement Request Validators (Land Area)
  * ----------------------------------------------------------------------------
- * - `POST /api/measurements/calculate` validates raw `{ lat, lng }` points.
- * - `POST /api/measurements` validates frontend-calculated values directly
- *   (`name`, `coordinates` as `[lng, lat]` ring, `center`, `perimeterMeters`,
- *   `areaSqMeters`).
- *
- * Owner `userId` is always read from the verified JWT token (`req.user.id`).
+ * Validates `POST /api/measurements` payloads and exports reusable helpers
+ * (`isValidLat`, `isValidLng`, `validateNotesObject`, `validateMeasurementIdParam`)
+ * so the Distance Measurements validator stays DRY.
  */
 
 const mongoose = require("mongoose");
 const AppError = require("../utils/appError");
+const { AREA_UNITS } = require("../models/measurement.model");
 
-/**
- * Checks whether a value is a valid 24-character hex MongoDB ObjectId.
- */
 function isValidObjectId(value) {
   return typeof value === "string" && mongoose.Types.ObjectId.isValid(value);
 }
 
-/**
- * Validates finite latitude (-90..90) and longitude (-180..180) values.
- */
 function isValidLat(value) {
   return Number.isFinite(value) && value >= -90 && value <= 90;
 }
@@ -31,10 +23,50 @@ function isValidLng(value) {
 }
 
 /**
- * Validates GeoJSON-style `[lng, lat]` coordinate array sent by the frontend.
+ * Validates optional string field inside `notes`.
+ */
+function validateOptionalString(value, fieldLabel, maxLength, errors) {
+  if (value === undefined || value === null) {
+    return "";
+  }
+  if (typeof value !== "string") {
+    errors.push(`${fieldLabel} must be a string.`);
+    return "";
+  }
+  const trimmed = value.trim();
+  if (trimmed.length > maxLength) {
+    errors.push(`${fieldLabel} cannot exceed ${maxLength} characters.`);
+  }
+  return trimmed;
+}
+
+/**
+ * Validates the optional `notes` object (`ownerName`, `surveyNumber`, `text`).
+ */
+function validateNotesObject(rawNotes, errors) {
+  if (rawNotes === undefined || rawNotes === null) {
+    return { ownerName: "", surveyNumber: "", text: "" };
+  }
+
+  if (typeof rawNotes !== "object" || Array.isArray(rawNotes)) {
+    errors.push(
+      "notes must be an object containing optional ownerName, surveyNumber, and text."
+    );
+    return { ownerName: "", surveyNumber: "", text: "" };
+  }
+
+  return {
+    ownerName: validateOptionalString(rawNotes.ownerName, "notes.ownerName", 100, errors),
+    surveyNumber: validateOptionalString(rawNotes.surveyNumber, "notes.surveyNumber", 100, errors),
+    text: validateOptionalString(rawNotes.text, "notes.text", 500, errors),
+  };
+}
+
+/**
+ * Validates GeoJSON-style `[lng, lat]` polygon coordinate array.
  * Automatically closes the ring if the first and last pairs are not equal.
  */
-function validateGeoCoordinates(rawCoords, errors) {
+function validatePolygonCoordinates(rawCoords, errors) {
   if (!Array.isArray(rawCoords)) {
     errors.push("coordinates must be an array of [lng, lat] pairs.");
     return [];
@@ -66,7 +98,6 @@ function validateGeoCoordinates(rawCoords, errors) {
     return [];
   }
 
-  // Strip optional repeated closing point to count unique corners
   const first = sanitized[0];
   const last = sanitized[sanitized.length - 1];
   const isClosed =
@@ -78,7 +109,6 @@ function validateGeoCoordinates(rawCoords, errors) {
     return [];
   }
 
-  // Auto-close polygon ring for MongoDB GeoJSON `2dsphere` index
   if (!isClosed) {
     sanitized.push([first[0], first[1]]);
   }
@@ -87,62 +117,13 @@ function validateGeoCoordinates(rawCoords, errors) {
 }
 
 /**
- * Validates optional string field inside `notes` (DRY).
- */
-function validateOptionalString(value, fieldLabel, maxLength, errors) {
-  if (value === undefined || value === null) {
-    return "";
-  }
-  if (typeof value !== "string") {
-    errors.push(`${fieldLabel} must be a string.`);
-    return "";
-  }
-  const trimmed = value.trim();
-  if (trimmed.length > maxLength) {
-    errors.push(`${fieldLabel} cannot exceed ${maxLength} characters.`);
-  }
-  return trimmed;
-}
-
-/**
- * Validates the optional `notes` object (`ownerName`, `surveyNumber`, `text`).
- * Returns normalized empty-string defaults when omitted or null.
- */
-function validateNotesObject(rawNotes, errors) {
-  if (rawNotes === undefined || rawNotes === null) {
-    return { ownerName: "", surveyNumber: "", text: "" };
-  }
-
-  if (typeof rawNotes !== "object" || Array.isArray(rawNotes)) {
-    errors.push("notes must be an object containing optional ownerName, surveyNumber, and text.");
-    return { ownerName: "", surveyNumber: "", text: "" };
-  }
-
-  return {
-    ownerName: validateOptionalString(rawNotes.ownerName, "notes.ownerName", 100, errors),
-    surveyNumber: validateOptionalString(rawNotes.surveyNumber, "notes.surveyNumber", 100, errors),
-    text: validateOptionalString(rawNotes.text, "notes.text", 500, errors),
-  };
-}
-
-/**
- * Validates `POST /api/measurements` (save frontend-calculated values directly).
- *
- * Expected body:
- * {
- *   "name": "Area 1",
- *   "notes": { "ownerName": "Ramesh", "surveyNumber": "SR-104", "text": "..." }, // optional
- *   "coordinates": [[100.8727, 12.8886], ...],
- *   "center": { "lat": 12.889, "lng": 100.873 },
- *   "perimeterMeters": 307.98,
- *   "areaSqMeters": 5785.35
- * }
+ * Validates `POST /api/measurements` request body.
  */
 function validateCreateMeasurementRequest(req, _res, next) {
   const errors = [];
   const body = req.body && typeof req.body === "object" ? req.body : {};
 
-  // 1. Validate area name
+  // 1. Name (required)
   let name = "";
   if (typeof body.name !== "string" || body.name.trim().length === 0) {
     errors.push("Area name is required.");
@@ -155,13 +136,37 @@ function validateCreateMeasurementRequest(req, _res, next) {
     }
   }
 
-  // 2. Validate optional nested notes object
+  // 2. Mode (optional; defaults to "tap_points"; "walk_gps" is pending)
+  let mode = "tap_points";
+  if (body.mode !== undefined && body.mode !== null) {
+    if (body.mode === "walk_gps") {
+      errors.push(
+        "walk_gps mode is currently pending and not yet available. Please use tap_points."
+      );
+    } else if (body.mode !== "tap_points") {
+      errors.push('mode must be "tap_points" (walk_gps is pending).');
+    } else {
+      mode = body.mode;
+    }
+  }
+
+  // 3. Preferred display unit (optional; defaults to "sqMeters")
+  let preferredUnit = "sqMeters";
+  if (body.preferredUnit !== undefined && body.preferredUnit !== null) {
+    if (!AREA_UNITS.includes(body.preferredUnit)) {
+      errors.push(`preferredUnit must be one of: ${AREA_UNITS.join(", ")}.`);
+    } else {
+      preferredUnit = body.preferredUnit;
+    }
+  }
+
+  // 4. Optional nested notes object
   const notes = validateNotesObject(body.notes, errors);
 
-  // 3. Validate [lng, lat] polygon ring
-  const coordinates = validateGeoCoordinates(body.coordinates, errors);
+  // 5. Polygon [lng, lat] ring
+  const coordinates = validatePolygonCoordinates(body.coordinates, errors);
 
-  // 4. Validate center { lat, lng }
+  // 6. Center { lat, lng }
   let center = null;
   if (!body.center || typeof body.center !== "object") {
     errors.push("center must be an object containing lat and lng.");
@@ -175,7 +180,7 @@ function validateCreateMeasurementRequest(req, _res, next) {
     }
   }
 
-  // 5. Validate perimeterMeters & areaSqMeters
+  // 7. perimeterMeters & areaSqMeters
   const perimeterMeters = Number(body.perimeterMeters);
   if (
     body.perimeterMeters === undefined ||
@@ -202,6 +207,8 @@ function validateCreateMeasurementRequest(req, _res, next) {
 
   req.body = {
     name,
+    mode,
+    preferredUnit,
     notes,
     coordinates,
     center,
@@ -213,7 +220,7 @@ function validateCreateMeasurementRequest(req, _res, next) {
 }
 
 /**
- * Validates `:id` route parameter on GET/DELETE `/api/measurements/:id`.
+ * Validates `:id` route parameter on GET/DELETE endpoints.
  */
 function validateMeasurementIdParam(req, _res, next) {
   if (!isValidObjectId(req.params.id)) {
@@ -227,6 +234,9 @@ function validateMeasurementIdParam(req, _res, next) {
 }
 
 module.exports = {
+  isValidLat,
+  isValidLng,
+  validateNotesObject,
   validateCreateMeasurementRequest,
   validateMeasurementIdParam,
 };

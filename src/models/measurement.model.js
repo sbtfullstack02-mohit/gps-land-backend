@@ -1,26 +1,33 @@
 /**
- * Measurement Mongoose Model (Minimal Source-of-Truth Schema)
+ * Measurement Mongoose Model (Land Area — `measurements` collection)
  * ----------------------------------------------------------------------------
- * Stores only essential land plot data in the `measurements` collection:
- *   - `userId`          : Owner reference (`users` collection)
- *   - `name`            : Friendly label (e.g., "Area 1")
- *   - `geometry`        : Standard GeoJSON Polygon ([lng, lat], auto-closed)
- *   - `center`          : Geometric centroid ({ lat, lng }) for map labels/pins
- *   - `perimeterMeters` : Base perimeter in meters
- *   - `areaSqMeters`    : Base area in square meters
- *
- * Redundant values (`points`, `segments`, `feet`, `acres`, `hectares`, etc.)
- * are NOT stored here — they are computed dynamically in the API response so
- * MongoDB stays small and can never fall out of sync.
+ * Stores closed land area plots (`Polygon`) with full pre-computed values
+ * saved directly inside MongoDB so every unit is immediately visible and
+ * queryable in MongoDB Compass:
+ * - `mode`: `"tap_points"` (active) or `"walk_gps"` (reserved for future).
+ * - `preferredUnit`: user's selected display unit out of the 8 land units.
+ * - `segments`: total number of sides/edges (e.g., 4 for a square).
+ * - `totalDistance`: `{ meters, ft, km, mi }`.
+ * - `area`: `{ sqMeters, sqFeet, sqYards, acres, hectares, bigha, guntha, cent }`.
  */
 
 const mongoose = require("mongoose");
 
+const AREA_UNITS = [
+  "sqMeters",
+  "sqFeet",
+  "sqYards",
+  "acres",
+  "hectares",
+  "bigha",
+  "guntha",
+  "cent",
+];
+
+const MEASUREMENT_MODES = ["tap_points", "walk_gps"];
+
 const measurementSchema = new mongoose.Schema(
   {
-    /**
-     * Reference to the verified user who created this land measurement.
-     */
     userId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -28,9 +35,6 @@ const measurementSchema = new mongoose.Schema(
       index: true,
     },
 
-    /**
-     * Friendly name assigned by the user (e.g., "Area 1", "North Farm").
-     */
     name: {
       type: String,
       required: [true, "Area name is required."],
@@ -40,8 +44,26 @@ const measurementSchema = new mongoose.Schema(
     },
 
     /**
+     * How the area was captured.
+     * Only `"tap_points"` is active now; `"walk_gps"` is reserved for later.
+     */
+    mode: {
+      type: String,
+      enum: MEASUREMENT_MODES,
+      default: "tap_points",
+    },
+
+    /**
+     * User's preferred land area unit selected on the frontend UI.
+     */
+    preferredUnit: {
+      type: String,
+      enum: AREA_UNITS,
+      default: "sqMeters",
+    },
+
+    /**
      * Optional metadata object attached to the land plot.
-     * None of these nested fields are required.
      */
     notes: {
       ownerName: {
@@ -66,8 +88,7 @@ const measurementSchema = new mongoose.Schema(
 
     /**
      * Standard GeoJSON Polygon in `[longitude, latitude]` coordinate order.
-     * Indexed with `2dsphere` to support future geospatial map queries
-     * (e.g., "find saved land plots near me").
+     * Indexed with `2dsphere` for geospatial map queries.
      */
     geometry: {
       type: {
@@ -83,7 +104,7 @@ const measurementSchema = new mongoose.Schema(
     },
 
     /**
-     * True polygon centroid ({ lat, lng }) for displaying labels/pins on maps.
+     * True polygon centroid ({ lat, lng }) for map label/pin placement.
      */
     center: {
       lat: { type: Number, required: true },
@@ -91,21 +112,36 @@ const measurementSchema = new mongoose.Schema(
     },
 
     /**
-     * Base total perimeter in meters.
+     * Total number of sides/segments around the plot (e.g., 4 for a square).
      */
-    perimeterMeters: {
+    segments: {
       type: Number,
       required: true,
-      min: 0,
+      min: 3,
     },
 
     /**
-     * Base total surface area in square meters.
+     * Total distance (perimeter) stored in all 4 distance units.
      */
-    areaSqMeters: {
-      type: Number,
-      required: true,
-      min: 0,
+    totalDistance: {
+      meters: { type: Number, required: true, min: 0 },
+      ft: { type: Number, required: true, min: 0 },
+      km: { type: Number, required: true, min: 0 },
+      mi: { type: Number, required: true, min: 0 },
+    },
+
+    /**
+     * Total land area stored in all 8 supported land units.
+     */
+    area: {
+      sqMeters: { type: Number, required: true, min: 0 },
+      sqFeet: { type: Number, required: true, min: 0 },
+      sqYards: { type: Number, required: true, min: 0 },
+      acres: { type: Number, required: true, min: 0 },
+      hectares: { type: Number, required: true, min: 0 },
+      bigha: { type: Number, required: true, min: 0 },
+      guntha: { type: Number, required: true, min: 0 },
+      cent: { type: Number, required: true, min: 0 },
     },
   },
   {
@@ -115,9 +151,10 @@ const measurementSchema = new mongoose.Schema(
   }
 );
 
-// Enable MongoDB geospatial queries on the saved land polygons
 measurementSchema.index({ geometry: "2dsphere" });
 
 const Measurement = mongoose.model("Measurement", measurementSchema);
 
 module.exports = Measurement;
+module.exports.AREA_UNITS = AREA_UNITS;
+module.exports.MEASUREMENT_MODES = MEASUREMENT_MODES;

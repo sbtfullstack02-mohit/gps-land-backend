@@ -9,14 +9,24 @@ const measurementService = require("../services/measurement.service");
 const { sendSuccess } = require("../utils/apiResponse");
 
 /**
- * Handles `POST /api/measurements` (protected — saves frontend values under `req.user.id`).
+ * Handles `POST /api/measurements` (protected — saves area plot under `req.user.id`).
  */
 async function create(req, res) {
-  const { name, notes, coordinates, center, perimeterMeters, areaSqMeters } =
-    req.body;
+  const {
+    name,
+    mode,
+    preferredUnit,
+    notes,
+    coordinates,
+    center,
+    perimeterMeters,
+    areaSqMeters,
+  } = req.body;
   const measurement = await measurementService.createMeasurement({
     userId: req.user.id,
     name,
+    mode,
+    preferredUnit,
     notes,
     coordinates,
     center,

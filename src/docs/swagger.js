@@ -13,6 +13,7 @@ const schemas = require("./schemas");
 const healthPaths = require("./paths/health.paths");
 const authPaths = require("./paths/auth.paths");
 const measurementPaths = require("./paths/measurement.paths");
+const distanceMeasurementPaths = require("./paths/distanceMeasurement.paths");
 
 /**
  * Complete OpenAPI 3.0.3 specification document consumed by Swagger UI
@@ -43,13 +44,19 @@ const swaggerSpec = {
     },
     {
       name: "Measurements",
-      description: "GPS land distance, perimeter, area, and centroid endpoints",
+      description:
+        "Land area measurements (Polygon, mode: tap_points / pending walk_gps, 8 land units)",
+    },
+    {
+      name: "Distance Measurements",
+      description: "Open path distance measurements (LineString, meters/ft/km/mi)",
     },
   ],
   paths: {
     ...healthPaths,
     ...authPaths,
     ...measurementPaths,
+    ...distanceMeasurementPaths,
   },
   components: {
     securitySchemes: {

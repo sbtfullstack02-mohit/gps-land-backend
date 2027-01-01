@@ -12,7 +12,7 @@ const measurementPaths = {
       tags: ["Measurements"],
       summary: "Save a frontend-calculated land measurement (Private)",
       description:
-        "Requires Bearer JWT. Accepts `name`, optional `notes` (`ownerName`, `surveyNumber`, `text`), `coordinates` (`[lng, lat]` array), `center` (`{ lat, lng }`), `perimeterMeters`, and `areaSqMeters`, and saves them under the logged-in user (`req.user.id`). Returns derived `segments` count and `totalDistance` (`meters`, `ft`, `km`, `mi`).",
+        "Requires Bearer JWT. Saves land area plot directly in MongoDB `measurements` with `mode` (`tap_points` active; `walk_gps` pending), `preferredUnit`, optional `notes`, `segments` count, `totalDistance` (`meters`, `ft`, `km`, `mi`), and all 8 `area` units (`sqMeters`, `sqFeet`, `sqYards`, `acres`, `hectares`, `bigha`, `guntha`, `cent`).",
       security: [{ bearerAuth: [] }],
       requestBody: {
         required: true,

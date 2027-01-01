@@ -340,7 +340,30 @@ const schemas = {
         type: "string",
         minLength: 2,
         maxLength: 100,
-        example: "Area 1",
+        example: "North Farm",
+      },
+      mode: {
+        type: "string",
+        enum: ["tap_points"],
+        default: "tap_points",
+        description: 'Capture mode. Only "tap_points" is active; "walk_gps" is pending.',
+        example: "tap_points",
+      },
+      preferredUnit: {
+        type: "string",
+        enum: [
+          "sqMeters",
+          "sqFeet",
+          "sqYards",
+          "acres",
+          "hectares",
+          "bigha",
+          "guntha",
+          "cent",
+        ],
+        default: "sqMeters",
+        description: "Optional display unit selected by the user on the frontend.",
+        example: "bigha",
       },
       notes: {
         $ref: "#/components/schemas/MeasurementNotes",
@@ -374,11 +397,13 @@ const schemas = {
   },
 
   /**
-   * Shared measurement fields returned in saved/view responses.
+   * Shared measurement fields stored & returned for Land Area (`measurements`).
    */
   MeasurementResultData: {
     type: "object",
     properties: {
+      mode: { type: "string", example: "tap_points" },
+      preferredUnit: { type: "string", example: "bigha" },
       notes: {
         $ref: "#/components/schemas/MeasurementNotes",
       },
@@ -401,8 +426,12 @@ const schemas = {
         properties: {
           sqMeters: { type: "number", example: 5785.35 },
           sqFeet: { type: "number", example: 62272.99 },
+          sqYards: { type: "number", example: 6919.22 },
           acres: { type: "number", example: 1.4296 },
           hectares: { type: "number", example: 0.5785 },
+          bigha: { type: "number", example: 3.574 },
+          guntha: { type: "number", example: 57.1836 },
+          cent: { type: "number", example: 142.9591 },
         },
       },
       center: {
@@ -423,6 +452,117 @@ const schemas = {
                 [100.8727, 12.8886],
               ],
             ],
+          },
+        },
+      },
+    },
+  },
+
+  /**
+   * Request body for POST /api/distance-measurements.
+   */
+  CreateDistanceMeasurementRequest: {
+    type: "object",
+    required: ["name", "coordinates", "totalDistanceMeters"],
+    properties: {
+      name: {
+        type: "string",
+        minLength: 2,
+        maxLength: 100,
+        example: "Road Fence Line",
+      },
+      notes: {
+        $ref: "#/components/schemas/MeasurementNotes",
+      },
+      coordinates: {
+        type: "array",
+        minItems: 2,
+        description: "Open LineString path of [lng, lat] pairs (at least 2 points).",
+        example: [
+          [100.8727, 12.8886],
+          [100.8733, 12.8886],
+          [100.8733, 12.8894],
+        ],
+      },
+      totalDistanceMeters: {
+        type: "number",
+        example: 154,
+        description: "Total path distance in meters calculated by the frontend library.",
+      },
+    },
+  },
+
+  /**
+   * Stored & returned fields for Distance Measurement (`distance_measurements`).
+   */
+  DistanceMeasurementResultData: {
+    type: "object",
+    properties: {
+      id: { type: "string", example: "6b37701207aa41b7d3f9c201" },
+      userId: { type: "string", example: "6b376b270fa1b71a1095c8b6" },
+      name: { type: "string", example: "Road Fence Line" },
+      notes: { $ref: "#/components/schemas/MeasurementNotes" },
+      segments: {
+        type: "integer",
+        example: 2,
+        description: "Total line segments (coordinates.length - 1).",
+      },
+      totalDistance: {
+        type: "object",
+        properties: {
+          meters: { type: "number", example: 154 },
+          ft: { type: "number", example: 505.25 },
+          km: { type: "number", example: 0.154 },
+          mi: { type: "number", example: 0.0957 },
+        },
+      },
+      geometry: {
+        type: "object",
+        properties: {
+          type: { type: "string", example: "LineString" },
+          coordinates: {
+            type: "array",
+            example: [
+              [100.8727, 12.8886],
+              [100.8733, 12.8886],
+              [100.8733, 12.8894],
+            ],
+          },
+        },
+      },
+    },
+  },
+
+  DistanceMeasurementItemResponse: {
+    type: "object",
+    properties: {
+      success: { type: "boolean", example: true },
+      message: { type: "string", example: "Distance measurement saved successfully." },
+      data: {
+        type: "object",
+        properties: {
+          distanceMeasurement: {
+            $ref: "#/components/schemas/DistanceMeasurementResultData",
+          },
+        },
+      },
+    },
+  },
+
+  DistanceMeasurementListResponse: {
+    type: "object",
+    properties: {
+      success: { type: "boolean", example: true },
+      message: { type: "string", example: "Distance measurements fetched successfully." },
+      data: {
+        type: "object",
+        properties: {
+          count: { type: "integer", example: 1 },
+          distanceMeasurements: {
+            type: "array",
+            items: {
+              $ref: "#/components/schemas/DistanceMeasurementResultData",
+            },
           },
         },
       },

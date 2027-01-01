@@ -13,8 +13,12 @@ const EARTH_RADIUS_METERS = 6371008.8; // Mean Earth radius (WGS84 / IUGG)
 const METERS_TO_FEET = 3.280839895;
 const METERS_TO_MILES = 0.000621371192;
 const SQ_METERS_TO_SQ_FEET = 10.7639104167;
+const SQ_METERS_TO_SQ_YARDS = 1.1959900463;
 const SQ_METERS_PER_ACRE = 4046.8564224;
 const SQ_METERS_PER_HECTARE = 10000;
+const SQ_METERS_PER_BIGHA = 1618.742569; // Gujarat / standard 0.4 acre Bigha
+const SQ_METERS_PER_GUNTHA = 101.17141056; // 1/40 acre
+const SQ_METERS_PER_CENT = 40.468564224; // 1/100 acre
 
 /**
  * Converts degrees to radians.
@@ -176,14 +180,18 @@ function calculateSphericalArea(openPoints) {
 }
 
 /**
- * Converts an area in square meters into common land measurement units.
+ * Converts an area in square meters into all 8 supported land measurement units.
  */
 function formatArea(sqMeters) {
   return {
     sqMeters: roundTo(sqMeters, 2),
     sqFeet: roundTo(sqMeters * SQ_METERS_TO_SQ_FEET, 2),
+    sqYards: roundTo(sqMeters * SQ_METERS_TO_SQ_YARDS, 2),
     acres: roundTo(sqMeters / SQ_METERS_PER_ACRE, 4),
     hectares: roundTo(sqMeters / SQ_METERS_PER_HECTARE, 4),
+    bigha: roundTo(sqMeters / SQ_METERS_PER_BIGHA, 4),
+    guntha: roundTo(sqMeters / SQ_METERS_PER_GUNTHA, 4),
+    cent: roundTo(sqMeters / SQ_METERS_PER_CENT, 4),
   };
 }
 
@@ -263,14 +271,39 @@ function computeMeasurement(points) {
 }
 
 /**
- * Reconstructs the full API response payload dynamically from a minimal
- * MongoDB measurement document:
- * - `segments` is derived as the total number of polygon edges (e.g., 4).
- * - `totalDistance` provides meters, ft, km, and mi conversions.
- * - `notes` always returns the consistent `{ ownerName, surveyNumber, text }` shape.
+ * Formats a persisted `measurements` (Land Area) MongoDB document into the
+ * clean API response shape. Reads `segments`, `totalDistance`, and `area`
+ * directly from the stored document.
  */
 function formatMeasurementDocument(doc) {
-  const openPoints = fromGeoJsonPolygon(doc.geometry);
+  const rawNotes = doc.notes && typeof doc.notes === "object" ? doc.notes : {};
+
+  return {
+    id: doc._id,
+    userId: doc.userId,
+    name: doc.name,
+    mode: doc.mode || "tap_points",
+    preferredUnit: doc.preferredUnit || "sqMeters",
+    notes: {
+      ownerName: rawNotes.ownerName || "",
+      surveyNumber: rawNotes.surveyNumber || "",
+      text: rawNotes.text || "",
+    },
+    geometry: doc.geometry,
+    center: doc.center,
+    segments: doc.segments,
+    totalDistance: doc.totalDistance,
+    area: doc.area,
+    createdAt: doc.createdAt,
+    updatedAt: doc.updatedAt,
+  };
+}
+
+/**
+ * Formats a persisted `distance_measurements` (LineString) MongoDB document
+ * into the clean API response shape.
+ */
+function formatDistanceMeasurementDocument(doc) {
   const rawNotes = doc.notes && typeof doc.notes === "object" ? doc.notes : {};
 
   return {
@@ -282,11 +315,9 @@ function formatMeasurementDocument(doc) {
       surveyNumber: rawNotes.surveyNumber || "",
       text: rawNotes.text || "",
     },
-    segments: openPoints.length,
-    totalDistance: formatTotalDistance(doc.perimeterMeters),
-    area: formatArea(doc.areaSqMeters),
-    center: doc.center,
     geometry: doc.geometry,
+    segments: doc.segments,
+    totalDistance: doc.totalDistance,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
   };
@@ -304,4 +335,5 @@ module.exports = {
   formatArea,
   computeMeasurement,
   formatMeasurementDocument,
+  formatDistanceMeasurementDocument,
 };
