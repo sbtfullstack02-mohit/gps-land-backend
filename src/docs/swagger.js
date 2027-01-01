@@ -1,0 +1,64 @@
+/**
+ * Swagger / OpenAPI 3.0 Configuration
+ * ----------------------------------------------------------------------------
+ * Assembles the complete OpenAPI specification from modular schema and path
+ * files (Single Responsibility Principle & Open/Closed Principle).
+ *
+ * When adding a new feature module later (e.g., `land.paths.js`), simply
+ * import it here and spread it into `paths`.
+ */
+
+const envConfig = require("../config/env");
+const schemas = require("./schemas");
+const healthPaths = require("./paths/health.paths");
+const authPaths = require("./paths/auth.paths");
+
+/**
+ * Complete OpenAPI 3.0.3 specification document consumed by Swagger UI
+ * and also served directly at `GET /api-docs.json`.
+ */
+const swaggerSpec = {
+  openapi: "3.0.3",
+  info: {
+    title: "GPS Land Backend API",
+    version: "1.0.0",
+    description:
+      "Interactive API documentation for the GPS Land Backend service. Use the **Try it out** button on any endpoint to test requests live.",
+  },
+  servers: [
+    {
+      url: `http://localhost:${envConfig.port}`,
+      description: "Local development server",
+    },
+  ],
+  tags: [
+    {
+      name: "Health",
+      description: "Server status and connectivity checks",
+    },
+    {
+      name: "Authentication",
+      description: "User registration and authentication endpoints",
+    },
+  ],
+  paths: {
+    ...healthPaths,
+    ...authPaths,
+  },
+  components: {
+    schemas,
+  },
+};
+
+/**
+ * Visual & usability options passed to `swagger-ui-express`.
+ */
+const swaggerUiOptions = {
+  explorer: true,
+  customSiteTitle: "GPS Land Backend — Swagger Docs",
+};
+
+module.exports = {
+  swaggerSpec,
+  swaggerUiOptions,
+};
