@@ -1,242 +1,170 @@
 /**
- * Measurement Request Validators (Land Area)
+ * Land Area Measurement Request Validators (Yup)
  * ----------------------------------------------------------------------------
- * Validates `POST /api/measurements` payloads and exports reusable helpers
- * (`isValidLat`, `isValidLng`, `validateNotesObject`, `validateMeasurementIdParam`)
- * so the Distance Measurements validator stays DRY.
+ * Declarative Yup schemas for `/api/measurements`.
+ * Exports shared schemas (`notesSchema`, `coordinatePairSchema`,
+ * `validateMeasurementIdParam`) so the Distance Measurements module reuses
+ * them cleanly (DRY).
  */
 
+const yup = require("yup");
 const mongoose = require("mongoose");
-const AppError = require("../../utils/appError");
+const {
+  validateBody,
+  validateParams,
+} = require("../../middlewares/validate.middleware");
 const { AREA_UNITS } = require("./areaMeasurement.model");
 
-function isValidObjectId(value) {
-  return typeof value === "string" && mongoose.Types.ObjectId.isValid(value);
-}
-
-function isValidLat(value) {
-  return Number.isFinite(value) && value >= -90 && value <= 90;
-}
-
-function isValidLng(value) {
-  return Number.isFinite(value) && value >= -180 && value <= 180;
-}
+/**
+ * Optional nested `notes` object schema (`ownerName`, `surveyNumber`, `text`).
+ */
+const notesSchema = yup
+  .object({
+    ownerName: yup
+      .string()
+      .transform((val) => (val == null ? "" : String(val).trim()))
+      .max(100, "notes.ownerName cannot exceed 100 characters.")
+      .default(""),
+    surveyNumber: yup
+      .string()
+      .transform((val) => (val == null ? "" : String(val).trim()))
+      .max(100, "notes.surveyNumber cannot exceed 100 characters.")
+      .default(""),
+    text: yup
+      .string()
+      .transform((val) => (val == null ? "" : String(val).trim()))
+      .max(500, "notes.text cannot exceed 500 characters.")
+      .default(""),
+  })
+  .default({ ownerName: "", surveyNumber: "", text: "" });
 
 /**
- * Validates optional string field inside `notes`.
+ * Single GeoJSON coordinate pair `[lng, lat]`.
  */
-function validateOptionalString(value, fieldLabel, maxLength, errors) {
-  if (value === undefined || value === null) {
-    return "";
-  }
-  if (typeof value !== "string") {
-    errors.push(`${fieldLabel} must be a string.`);
-    return "";
-  }
-  const trimmed = value.trim();
-  if (trimmed.length > maxLength) {
-    errors.push(`${fieldLabel} cannot exceed ${maxLength} characters.`);
-  }
-  return trimmed;
-}
+const coordinatePairSchema = yup
+  .array()
+  .of(yup.number().typeError("Coordinate values must be numbers.").required())
+  .length(2, "Each coordinate must be a [lng, lat] pair of 2 numbers.")
+  .test(
+    "valid-lng-lat-range",
+    "Each coordinate must have longitude (-180..180) and latitude (-90..90).",
+    (pair) => {
+      if (!Array.isArray(pair) || pair.length !== 2) return true;
+      const [lng, lat] = pair;
+      return (
+        Number.isFinite(lng) &&
+        lng >= -180 &&
+        lng <= 180 &&
+        Number.isFinite(lat) &&
+        lat >= -90 &&
+        lat <= 90
+      );
+    }
+  );
 
 /**
- * Validates the optional `notes` object (`ownerName`, `surveyNumber`, `text`).
+ * Closed GeoJSON Polygon ring (`>= 3` unique corners, auto-closed if needed).
  */
-function validateNotesObject(rawNotes, errors) {
-  if (rawNotes === undefined || rawNotes === null) {
-    return { ownerName: "", surveyNumber: "", text: "" };
-  }
-
-  if (typeof rawNotes !== "object" || Array.isArray(rawNotes)) {
-    errors.push(
-      "notes must be an object containing optional ownerName, surveyNumber, and text."
-    );
-    return { ownerName: "", surveyNumber: "", text: "" };
-  }
-
-  return {
-    ownerName: validateOptionalString(rawNotes.ownerName, "notes.ownerName", 100, errors),
-    surveyNumber: validateOptionalString(rawNotes.surveyNumber, "notes.surveyNumber", 100, errors),
-    text: validateOptionalString(rawNotes.text, "notes.text", 500, errors),
-  };
-}
-
-/**
- * Validates GeoJSON-style `[lng, lat]` polygon coordinate array.
- * Automatically closes the ring if the first and last pairs are not equal.
- */
-function validatePolygonCoordinates(rawCoords, errors) {
-  if (!Array.isArray(rawCoords)) {
-    errors.push("coordinates must be an array of [lng, lat] pairs.");
-    return [];
-  }
-
-  const sanitized = [];
-  rawCoords.forEach((pair, index) => {
-    if (!Array.isArray(pair) || pair.length !== 2) {
-      errors.push(`coordinates[${index}] must be a [lng, lat] array of 2 numbers.`);
-      return;
+const polygonCoordinatesSchema = yup
+  .array()
+  .of(coordinatePairSchema)
+  .required("coordinates are required.")
+  .test(
+    "min-3-unique-corners",
+    "At least 3 unique [lng, lat] coordinates are required.",
+    (coords) => {
+      if (!Array.isArray(coords) || coords.length === 0) return false;
+      const first = coords[0];
+      const last = coords[coords.length - 1];
+      if (!Array.isArray(first) || !Array.isArray(last)) return false;
+      const isClosed =
+        coords.length >= 2 && first[0] === last[0] && first[1] === last[1];
+      return (isClosed ? coords.length - 1 : coords.length) >= 3;
     }
-
-    const lng = Number(pair[0]);
-    const lat = Number(pair[1]);
-
-    if (!isValidLng(lng)) {
-      errors.push(`coordinates[${index}] has an invalid longitude (-180 to 180).`);
-      return;
+  )
+  .transform((coords) => {
+    if (!Array.isArray(coords) || coords.length < 3) return coords;
+    const first = coords[0];
+    const last = coords[coords.length - 1];
+    if (
+      Array.isArray(first) &&
+      Array.isArray(last) &&
+      (first[0] !== last[0] || first[1] !== last[1])
+    ) {
+      return [...coords, [first[0], first[1]]];
     }
-    if (!isValidLat(lat)) {
-      errors.push(`coordinates[${index}] has an invalid latitude (-90 to 90).`);
-      return;
-    }
-
-    sanitized.push([lng, lat]);
+    return coords;
   });
 
-  if (errors.length > 0) {
-    return [];
-  }
-
-  const first = sanitized[0];
-  const last = sanitized[sanitized.length - 1];
-  const isClosed =
-    sanitized.length >= 2 && first[0] === last[0] && first[1] === last[1];
-  const uniqueCount = isClosed ? sanitized.length - 1 : sanitized.length;
-
-  if (uniqueCount < 3) {
-    errors.push("At least 3 unique [lng, lat] coordinates are required.");
-    return [];
-  }
-
-  if (!isClosed) {
-    sanitized.push([first[0], first[1]]);
-  }
-
-  return sanitized;
-}
+/**
+ * Shared MongoDB ObjectId param schema for `GET / DELETE /:id`.
+ */
+const idParamSchema = yup.object({
+  id: yup
+    .string()
+    .required("Measurement id is required.")
+    .test(
+      "valid-object-id",
+      "Measurement id must be a valid MongoDB ObjectId.",
+      (value) => typeof value === "string" && mongoose.Types.ObjectId.isValid(value)
+    ),
+});
 
 /**
- * Validates `POST /api/measurements` request body.
+ * Schema for `POST /api/measurements`.
  */
-function validateCreateMeasurementRequest(req, _res, next) {
-  const errors = [];
-  const body = req.body && typeof req.body === "object" ? req.body : {};
-
-  // 1. Name (required)
-  let name = "";
-  if (typeof body.name !== "string" || body.name.trim().length === 0) {
-    errors.push("Area name is required.");
-  } else {
-    name = body.name.trim();
-    if (name.length < 2) {
-      errors.push("Area name must be at least 2 characters long.");
-    } else if (name.length > 100) {
-      errors.push("Area name cannot exceed 100 characters.");
-    }
-  }
-
-  // 2. Mode (optional; defaults to "tap_points"; "walk_gps" is pending)
-  let mode = "tap_points";
-  if (body.mode !== undefined && body.mode !== null) {
-    if (body.mode === "walk_gps") {
-      errors.push(
-        "walk_gps mode is currently pending and not yet available. Please use tap_points."
-      );
-    } else if (body.mode !== "tap_points") {
-      errors.push('mode must be "tap_points" (walk_gps is pending).');
-    } else {
-      mode = body.mode;
-    }
-  }
-
-  // 3. Preferred display unit (optional; defaults to "sqMeters")
-  let preferredUnit = "sqMeters";
-  if (body.preferredUnit !== undefined && body.preferredUnit !== null) {
-    if (!AREA_UNITS.includes(body.preferredUnit)) {
-      errors.push(`preferredUnit must be one of: ${AREA_UNITS.join(", ")}.`);
-    } else {
-      preferredUnit = body.preferredUnit;
-    }
-  }
-
-  // 4. Optional nested notes object
-  const notes = validateNotesObject(body.notes, errors);
-
-  // 5. Polygon [lng, lat] ring
-  const coordinates = validatePolygonCoordinates(body.coordinates, errors);
-
-  // 6. Center { lat, lng }
-  let center = null;
-  if (!body.center || typeof body.center !== "object") {
-    errors.push("center must be an object containing lat and lng.");
-  } else {
-    const lat = Number(body.center.lat);
-    const lng = Number(body.center.lng);
-    if (!isValidLat(lat) || !isValidLng(lng)) {
-      errors.push("center must have valid numeric lat (-90..90) and lng (-180..180).");
-    } else {
-      center = { lat, lng };
-    }
-  }
-
-  // 7. perimeterMeters & areaSqMeters
-  const perimeterMeters = Number(body.perimeterMeters);
-  if (
-    body.perimeterMeters === undefined ||
-    body.perimeterMeters === null ||
-    !Number.isFinite(perimeterMeters) ||
-    perimeterMeters < 0
-  ) {
-    errors.push("perimeterMeters must be a valid non-negative number.");
-  }
-
-  const areaSqMeters = Number(body.areaSqMeters);
-  if (
-    body.areaSqMeters === undefined ||
-    body.areaSqMeters === null ||
-    !Number.isFinite(areaSqMeters) ||
-    areaSqMeters < 0
-  ) {
-    errors.push("areaSqMeters must be a valid non-negative number.");
-  }
-
-  if (errors.length > 0) {
-    return next(new AppError("Validation failed.", 400, errors));
-  }
-
-  req.body = {
-    name,
-    mode,
-    preferredUnit,
-    notes,
-    coordinates,
-    center,
-    perimeterMeters,
-    areaSqMeters,
-  };
-
-  return next();
-}
-
-/**
- * Validates `:id` route parameter on GET/DELETE endpoints.
- */
-function validateMeasurementIdParam(req, _res, next) {
-  if (!isValidObjectId(req.params.id)) {
-    return next(
-      new AppError("Validation failed.", 400, [
-        "Measurement id must be a valid MongoDB ObjectId.",
-      ])
-    );
-  }
-  return next();
-}
+const createMeasurementSchema = yup.object({
+  name: yup
+    .string()
+    .transform((val) => (typeof val === "string" ? val.trim() : val))
+    .required("Area name is required.")
+    .min(2, "Area name must be at least 2 characters long.")
+    .max(100, "Area name cannot exceed 100 characters."),
+  mode: yup
+    .string()
+    .default("tap_points")
+    .test(
+      "valid-mode",
+      'walk_gps mode is currently pending and not yet available. Please use "tap_points".',
+      (value) => value === "tap_points"
+    ),
+  preferredUnit: yup
+    .string()
+    .oneOf(AREA_UNITS, `preferredUnit must be one of: ${AREA_UNITS.join(", ")}.`)
+    .default("sqMeters"),
+  notes: notesSchema,
+  coordinates: polygonCoordinatesSchema,
+  center: yup
+    .object({
+      lat: yup
+        .number()
+        .typeError("center.lat must be a number.")
+        .required("center.lat is required.")
+        .min(-90, "center.lat must be between -90 and 90.")
+        .max(90, "center.lat must be between -90 and 90."),
+      lng: yup
+        .number()
+        .typeError("center.lng must be a number.")
+        .required("center.lng is required.")
+        .min(-180, "center.lng must be between -180 and 180.")
+        .max(180, "center.lng must be between -180 and 180."),
+    })
+    .required("center is required."),
+  perimeterMeters: yup
+    .number()
+    .typeError("perimeterMeters must be a valid number.")
+    .required("perimeterMeters is required.")
+    .min(0, "perimeterMeters must be a non-negative number."),
+  areaSqMeters: yup
+    .number()
+    .typeError("areaSqMeters must be a valid number.")
+    .required("areaSqMeters is required.")
+    .min(0, "areaSqMeters must be a non-negative number."),
+});
 
 module.exports = {
-  isValidLat,
-  isValidLng,
-  validateNotesObject,
-  validateCreateMeasurementRequest,
-  validateMeasurementIdParam,
+  notesSchema,
+  coordinatePairSchema,
+  validateCreateMeasurementRequest: validateBody(createMeasurementSchema),
+  validateMeasurementIdParam: validateParams(idParamSchema),
 };
