@@ -23,9 +23,21 @@ const createPhotoStampSchema = yup.object({
     .oneOf(STAMP_STYLES, `stampStyle must be one of: ${STAMP_STYLES.join(", ")}.`)
     .default(DEFAULT_STAMP_STYLE),
   capturedAt: yup
-    .date()
-    .typeError("capturedAt must be a valid ISO date/timestamp.")
-    .default(() => new Date()),
+    .number()
+    .transform((val, originalValue) => {
+      if (originalValue === "" || originalValue === null || originalValue === undefined) {
+        return undefined;
+      }
+      if (typeof originalValue === "string" && !/^\d+$/.test(originalValue.trim())) {
+        const parsed = new Date(originalValue).getTime();
+        return Number.isFinite(parsed) ? parsed : NaN;
+      }
+      return val;
+    })
+    .typeError("capturedAt must be a valid Unix timestamp (milliseconds).")
+    .integer("capturedAt must be an integer Unix timestamp (milliseconds).")
+    .min(0, "capturedAt must be a non-negative Unix timestamp.")
+    .default(() => Date.now()),
 });
 
 module.exports = {

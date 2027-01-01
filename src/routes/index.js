@@ -23,7 +23,7 @@ const router = express.Router();
 router.get("/health", (_req, res) => {
   return sendSuccess(res, 200, "GPS Land Backend API is running smoothly.", {
     status: "OK",
-    timestamp: new Date().toISOString(),
+    timestamp: Date.now(),
   });
 });
 

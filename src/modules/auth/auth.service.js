@@ -22,6 +22,7 @@
 const defaultUserRepository = require("./user.repository");
 const { generateNumericToken } = require("../../utils/tokenGenerator");
 const { signAccessToken } = require("../../utils/jwt");
+const { toUnixMs } = require("../../utils/timestamp");
 const AppError = require("../../utils/appError");
 
 const OTP_LENGTH = 6;
@@ -43,7 +44,7 @@ function formatUserResponse(userDoc) {
     lastName: userDoc.lastName,
     email: userDoc.email,
     isVerified: userDoc.isVerified,
-    createdAt: userDoc.createdAt,
+    createdAt: toUnixMs(userDoc.createdAt),
   };
 }
 

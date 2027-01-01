@@ -40,10 +40,11 @@ const gpsPhotoStampPaths = {
                   description: "Stamp layout style (default: classic_bar).",
                 },
                 capturedAt: {
-                  type: "string",
-                  format: "date-time",
-                  example: "2027-01-01T11:04:00.000Z",
-                  description: "Optional capture timestamp (defaults to current time).",
+                  type: "integer",
+                  format: "int64",
+                  example: 1798803000000,
+                  description:
+                    "Optional capture Unix timestamp in milliseconds (defaults to current time).",
                 },
               },
             },

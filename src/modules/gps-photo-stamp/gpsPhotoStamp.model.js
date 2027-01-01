@@ -67,12 +67,12 @@ const gpsPhotoStampSchema = new mongoose.Schema(
     },
 
     /**
-     * Timestamp when the photo was captured (defaults to server time if omitted).
+     * Unix epoch timestamp in milliseconds when the photo was captured.
      */
     capturedAt: {
-      type: Date,
+      type: Number,
       required: true,
-      default: Date.now,
+      default: () => Date.now(),
     },
   },
   {

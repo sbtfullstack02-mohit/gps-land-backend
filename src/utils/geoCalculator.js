@@ -9,6 +9,8 @@
  *   dynamically so MongoDB only needs to store minimal source-of-truth fields.
  */
 
+const { toUnixMs } = require("./timestamp");
+
 const EARTH_RADIUS_METERS = 6371008.8; // Mean Earth radius (WGS84 / IUGG)
 const METERS_TO_FEET = 3.280839895;
 const METERS_TO_MILES = 0.000621371192;
@@ -294,8 +296,8 @@ function formatMeasurementDocument(doc) {
     segments: doc.segments,
     totalDistance: doc.totalDistance,
     area: doc.area,
-    createdAt: doc.createdAt,
-    updatedAt: doc.updatedAt,
+    createdAt: toUnixMs(doc.createdAt),
+    updatedAt: toUnixMs(doc.updatedAt),
   };
 }
 
@@ -318,8 +320,8 @@ function formatDistanceMeasurementDocument(doc) {
     geometry: doc.geometry,
     segments: doc.segments,
     totalDistance: doc.totalDistance,
-    createdAt: doc.createdAt,
-    updatedAt: doc.updatedAt,
+    createdAt: toUnixMs(doc.createdAt),
+    updatedAt: toUnixMs(doc.updatedAt),
   };
 }
 

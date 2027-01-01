@@ -12,6 +12,7 @@ const {
   createDummyImageBuffer,
   compressImageToJpeg,
 } = require("../../utils/imageCompressor");
+const { toUnixMs } = require("../../utils/timestamp");
 const AppError = require("../../utils/appError");
 
 /**
@@ -35,9 +36,9 @@ function formatPhotoStampDocument(doc) {
       compressionSavingsPercent: savedPercent,
       isDummy: Boolean(doc.image.isDummy),
     },
-    capturedAt: doc.capturedAt,
-    createdAt: doc.createdAt,
-    updatedAt: doc.updatedAt,
+    capturedAt: toUnixMs(doc.capturedAt),
+    createdAt: toUnixMs(doc.createdAt),
+    updatedAt: toUnixMs(doc.updatedAt),
   };
 }
 
