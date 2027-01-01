@@ -5,8 +5,8 @@
  * `requireAuth` JWT middleware) so users can only manage their own plots.
  */
 
-const measurementService = require("../services/measurement.service");
-const { sendSuccess } = require("../utils/apiResponse");
+const measurementService = require("./areaMeasurement.service");
+const { sendSuccess } = require("../../utils/apiResponse");
 
 /**
  * Handles `POST /api/measurements` (protected — saves area plot under `req.user.id`).

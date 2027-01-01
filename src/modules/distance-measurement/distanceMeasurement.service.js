@@ -6,13 +6,13 @@
  * `distance_measurements` collection under the authenticated `userId`.
  */
 
-const defaultDistanceRepository = require("../repositories/distanceMeasurement.repository");
-const defaultUserModel = require("../models/user.model");
+const defaultDistanceRepository = require("./distanceMeasurement.repository");
+const defaultUserModel = require("../auth/user.model");
 const {
   formatTotalDistance,
   formatDistanceMeasurementDocument,
-} = require("../utils/geoCalculator");
-const AppError = require("../utils/appError");
+} = require("../../utils/geoCalculator");
+const AppError = require("../../utils/appError");
 
 function createDistanceMeasurementService({
   distanceRepository = defaultDistanceRepository,

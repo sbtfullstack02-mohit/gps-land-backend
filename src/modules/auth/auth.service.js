@@ -19,10 +19,10 @@
  * same security and expiry rules.
  */
 
-const defaultUserRepository = require("../repositories/user.repository");
-const { generateNumericToken } = require("../utils/tokenGenerator");
-const { signAccessToken } = require("../utils/jwt");
-const AppError = require("../utils/appError");
+const defaultUserRepository = require("./user.repository");
+const { generateNumericToken } = require("../../utils/tokenGenerator");
+const { signAccessToken } = require("../../utils/jwt");
+const AppError = require("../../utils/appError");
 
 const OTP_LENGTH = 6;
 const DEFAULT_OTP_POLICY = Object.freeze({

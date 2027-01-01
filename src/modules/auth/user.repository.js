@@ -11,7 +11,7 @@
  * keeps `auth.service.js` clean, readable, and easy to unit-test.
  */
 
-const defaultUserModel = require("../models/user.model");
+const defaultUserModel = require("./user.model");
 
 /**
  * Factory function creating the user repository (model injectable for tests).

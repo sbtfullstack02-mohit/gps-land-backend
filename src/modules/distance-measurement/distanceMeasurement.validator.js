@@ -5,13 +5,13 @@
  * coordinates, optional `notes`, and ObjectId params for LineString paths.
  */
 
-const AppError = require("../utils/appError");
+const AppError = require("../../utils/appError");
 const {
   isValidLat,
   isValidLng,
   validateNotesObject,
   validateMeasurementIdParam,
-} = require("./measurement.validator");
+} = require("../area-measurement/areaMeasurement.validator");
 
 /**
  * Validates GeoJSON LineString `[lng, lat]` coordinates (minimum 2 points).

@@ -4,8 +4,8 @@
  * Reads owner identity strictly from `req.user.id` (Bearer JWT middleware).
  */
 
-const distanceMeasurementService = require("../services/distanceMeasurement.service");
-const { sendSuccess } = require("../utils/apiResponse");
+const distanceMeasurementService = require("./distanceMeasurement.service");
+const { sendSuccess } = require("../../utils/apiResponse");
 
 async function create(req, res) {
   const { name, notes, coordinates, totalDistanceMeters } = req.body;

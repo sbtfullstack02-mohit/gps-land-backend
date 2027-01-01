@@ -7,9 +7,9 @@
  */
 
 const express = require("express");
-const authRoutes = require("./auth.routes");
-const measurementRoutes = require("./measurement.routes");
-const distanceMeasurementRoutes = require("./distanceMeasurement.routes");
+const authRoutes = require("../modules/auth/auth.routes");
+const areaMeasurementRoutes = require("../modules/area-measurement/areaMeasurement.routes");
+const distanceMeasurementRoutes = require("../modules/distance-measurement/distanceMeasurement.routes");
 const { sendSuccess } = require("../utils/apiResponse");
 
 const router = express.Router();
@@ -29,8 +29,8 @@ router.get("/health", (_req, res) => {
 // Mount authentication routes at /api/auth
 router.use("/auth", authRoutes);
 
-// Mount GPS land measurement routes at /api/measurements
-router.use("/measurements", measurementRoutes);
+// Mount GPS land area measurement routes at /api/measurements
+router.use("/measurements", areaMeasurementRoutes);
 
 // Mount GPS distance (LineString) measurement routes at /api/distance-measurements
 router.use("/distance-measurements", distanceMeasurementRoutes);

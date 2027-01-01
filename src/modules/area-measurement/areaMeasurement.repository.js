@@ -5,7 +5,7 @@
  * Every read/delete query accepts `userId` to strictly enforce data ownership.
  */
 
-const defaultMeasurementModel = require("../models/measurement.model");
+const defaultMeasurementModel = require("./areaMeasurement.model");
 
 /**
  * Factory function creating the measurement repository (injectable for tests).

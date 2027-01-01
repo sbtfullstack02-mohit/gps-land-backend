@@ -8,12 +8,12 @@
  */
 
 const express = require("express");
-const measurementController = require("../controllers/measurement.controller");
-const { requireAuth } = require("../middlewares/auth.middleware");
+const measurementController = require("./areaMeasurement.controller");
+const { requireAuth } = require("../../middlewares/auth.middleware");
 const {
   validateCreateMeasurementRequest,
   validateMeasurementIdParam,
-} = require("../validators/measurement.validator");
+} = require("./areaMeasurement.validator");
 
 const router = express.Router();
 

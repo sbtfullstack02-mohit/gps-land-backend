@@ -8,7 +8,7 @@
  * principle so register, resend-otp, and verify-otp reuse identical checks.
  */
 
-const AppError = require("../utils/appError");
+const AppError = require("../../utils/appError");
 
 /**
  * Simple, readable regex to verify standard email format (e.g., name@domain.com).

@@ -7,8 +7,8 @@
  */
 
 const mongoose = require("mongoose");
-const AppError = require("../utils/appError");
-const { AREA_UNITS } = require("../models/measurement.model");
+const AppError = require("../../utils/appError");
+const { AREA_UNITS } = require("./areaMeasurement.model");
 
 function isValidObjectId(value) {
   return typeof value === "string" && mongoose.Types.ObjectId.isValid(value);

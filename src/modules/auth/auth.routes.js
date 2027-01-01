@@ -6,12 +6,12 @@
  */
 
 const express = require("express");
-const authController = require("../controllers/auth.controller");
+const authController = require("./auth.controller");
 const {
   validateRegisterRequest,
   validateResendOtpRequest,
   validateVerifyOtpRequest,
-} = require("../validators/auth.validator");
+} = require("./auth.validator");
 
 const router = express.Router();
 

@@ -5,7 +5,7 @@
  * Every read/delete query scopes by `userId` for strict owner-only access.
  */
 
-const defaultDistanceModel = require("../models/distanceMeasurement.model");
+const defaultDistanceModel = require("./distanceMeasurement.model");
 
 function createDistanceMeasurementRepository({ model = defaultDistanceModel } = {}) {
   async function createDistanceMeasurement(data) {

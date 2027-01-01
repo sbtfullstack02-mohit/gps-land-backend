@@ -6,12 +6,12 @@
  */
 
 const express = require("express");
-const distanceMeasurementController = require("../controllers/distanceMeasurement.controller");
-const { requireAuth } = require("../middlewares/auth.middleware");
+const distanceMeasurementController = require("./distanceMeasurement.controller");
+const { requireAuth } = require("../../middlewares/auth.middleware");
 const {
   validateCreateDistanceMeasurementRequest,
   validateMeasurementIdParam,
-} = require("../validators/distanceMeasurement.validator");
+} = require("./distanceMeasurement.validator");
 
 const router = express.Router();
 

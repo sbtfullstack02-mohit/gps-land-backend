@@ -8,8 +8,8 @@
  * handlers to the global error middleware.
  */
 
-const authService = require("../services/auth.service");
-const { sendSuccess } = require("../utils/apiResponse");
+const authService = require("./auth.service");
+const { sendSuccess } = require("../../utils/apiResponse");
 
 /**
  * Handles `POST /api/auth/register` (Registration Step 1).

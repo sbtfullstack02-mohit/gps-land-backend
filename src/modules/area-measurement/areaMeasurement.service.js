@@ -7,14 +7,14 @@
  * authenticated `userId`.
  */
 
-const defaultMeasurementRepository = require("../repositories/measurement.repository");
-const defaultUserModel = require("../models/user.model");
+const defaultMeasurementRepository = require("./areaMeasurement.repository");
+const defaultUserModel = require("../auth/user.model");
 const {
   formatTotalDistance,
   formatArea,
   formatMeasurementDocument,
-} = require("../utils/geoCalculator");
-const AppError = require("../utils/appError");
+} = require("../../utils/geoCalculator");
+const AppError = require("../../utils/appError");
 
 function createMeasurementService({
   measurementRepository = defaultMeasurementRepository,
